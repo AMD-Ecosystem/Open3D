@@ -23,14 +23,14 @@ namespace trianglemesh {
 
 #if defined(SYCL_LANGUAGE_VERSION)
 using sycl::isnan;
-#elif defined(__CUDACC__)
+#elif defined(__CUDACC__) || defined(__HIPCC__)
 using ::isnan;  // CUDA provides host/device isnan() in the global namespace.
 #else
 #include <cmath>
 using std::isnan;  // CPU only
 #endif
 
-#if defined(__CUDACC__)
+#if defined(__CUDACC__) || defined(__HIPCC__)
 void NormalizeNormalsCUDA
 #elif defined(SYCL_LANGUAGE_VERSION)
 void NormalizeNormalsSYCL
@@ -69,7 +69,7 @@ void NormalizeNormalsCPU
     });
 }
 
-#if defined(__CUDACC__)
+#if defined(__CUDACC__) || defined(__HIPCC__)
 void ComputeTriangleNormalsCUDA
 #elif defined(SYCL_LANGUAGE_VERSION)
 void ComputeTriangleNormalsSYCL
@@ -116,7 +116,7 @@ void ComputeTriangleNormalsCPU
     });
 }
 
-#if defined(__CUDACC__)
+#if defined(__CUDACC__) || defined(__HIPCC__)
 void ComputeTriangleAreasCUDA
 #elif defined(SYCL_LANGUAGE_VERSION)
 void ComputeTriangleAreasSYCL

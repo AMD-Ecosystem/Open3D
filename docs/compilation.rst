@@ -479,10 +479,8 @@ At run time, put the ROCm SDK's ``bin`` directory on ``PATH``.
 
 .. note::
     ROCm support covers the core tensor and ``open3d.t``
-    GPU code paths. A few CUDA-only features are not yet available on ROCm but
-    do not fail the build: the NPP-based GPU image filters report the operation
-    as unsupported at runtime (run them on the CPU device instead), and the
-    ML ops (``BUILD_PYTORCH_OPS``/``BUILD_TENSORFLOW_OPS``) remain CUDA-only.
+    GPU code paths. The ML ops (``BUILD_PYTORCH_OPS``/``BUILD_TENSORFLOW_OPS``)
+    remain CUDA-only.
 
 .. _abi_dependency_compatibility:
 

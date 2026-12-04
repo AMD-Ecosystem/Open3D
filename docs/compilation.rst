@@ -477,10 +477,14 @@ compiler.
 
 At run time, put the ROCm SDK's ``bin`` directory on ``PATH``.
 
+To build the PyTorch ops (``open3d.ml.torch``) for AMD GPUs, add
+``-DBUILD_PYTORCH_OPS=ON`` with a ROCm build of PyTorch installed in the Python
+environment that CMake finds.
+
 .. note::
-    ROCm support covers the core tensor and ``open3d.t``
-    GPU code paths. The ML ops (``BUILD_PYTORCH_OPS``/``BUILD_TENSORFLOW_OPS``)
-    remain CUDA-only.
+    ROCm support covers the core tensor and ``open3d.t`` GPU code paths and
+    the PyTorch ops. The TensorFlow ops (``BUILD_TENSORFLOW_OPS``) remain
+    CUDA-only.
 
 .. _abi_dependency_compatibility:
 

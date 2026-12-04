@@ -57,7 +57,7 @@ if(NOT Pytorch_FOUND)
     unset(PyTorch_FETCH_PROPERTIES)
     unset(PyTorch_PROPERTIES)
 
-    if(BUILD_CUDA_MODULE)
+    if(BUILD_CUDA_MODULE AND NOT USE_HIP)
     # Using CUDA 12.x and Pytorch <2.4 gives the error "Unknown CUDA Architecture Name 9.0a in CUDA_SELECT_NVCC_ARCH_FLAGS".
     # As a workaround we explicitly set TORCH_CUDA_ARCH_LIST
         set(TORCH_CUDA_ARCH_LIST "")
@@ -68,11 +68,22 @@ if(NOT Pytorch_FOUND)
         message(STATUS "Using top level CMAKE_CUDA_ARCHITECTURES for TORCH_CUDA_ARCH_LIST: ${TORCH_CUDA_ARCH_LIST}")
     endif()
     
+    if(USE_HIP)
+        # A ROCm torch enables HIP again from its own config, with the compiler
+        # in $HIP_CLANG_PATH and the targets in $PYTORCH_ROCM_ARCH (or the
+        # GPUs on the build host). Pass the ones this build already uses, so
+        # the compiler does not change and the targets are kept.
+        get_filename_component(_hip_clang_dir "${CMAKE_HIP_COMPILER}" DIRECTORY)
+        set(ENV{HIP_CLANG_PATH} "${_hip_clang_dir}")
+        set(ENV{PYTORCH_ROCM_ARCH} "${CMAKE_HIP_ARCHITECTURES}")
+        unset(_hip_clang_dir)
+    endif()
+
     # Use the cmake config provided by torch
     find_package(Torch REQUIRED PATHS "${Pytorch_ROOT}"
                  NO_DEFAULT_PATH)
 
-    if(BUILD_CUDA_MODULE)
+    if(BUILD_CUDA_MODULE AND NOT USE_HIP)
         # Note: older versions of PyTorch have hard-coded cuda library paths, see:
         # https://github.com/pytorch/pytorch/issues/15476.
         # This issue has been addressed but we observed for the conda packages for
@@ -100,6 +111,17 @@ if(NOT Pytorch_FOUND)
         if (TARGET torch_cpu)
             set_target_properties( torch_cpu PROPERTIES INTERFACE_COMPILE_OPTIONS "" )
         endif()
+    endif()
+
+    if(USE_HIP AND TARGET torch_hip)
+        # Open3D already selects the HIP Thrust backend with
+        # THRUST_DEVICE_SYSTEM=5; a second definition is a redefinition error.
+        get_target_property(iface_compile_options torch_hip
+                            INTERFACE_COMPILE_OPTIONS)
+        list(REMOVE_ITEM iface_compile_options
+             "-DTHRUST_DEVICE_SYSTEM=THRUST_DEVICE_SYSTEM_HIP")
+        set_target_properties(torch_hip PROPERTIES INTERFACE_COMPILE_OPTIONS
+                              "${iface_compile_options}")
     endif()
 
     # If MKL is installed in the system level (e.g. for oneAPI Toolkit),

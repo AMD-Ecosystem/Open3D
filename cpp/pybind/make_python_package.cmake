@@ -143,7 +143,19 @@ if (BUILD_SYCL_MODULE)
     list(APPEND requirement_files ${PYTHON_PACKAGE_SRC_DIR}/requirements_sycl.txt)
 endif()
 
-if (BUILD_CUDA_MODULE AND WIN32)
+if (USE_HIP)
+    # The HIP runtime and math libraries come from the ROCm Python packages
+    # of the ROCm release the build used (OPEN3D_ROCM_VERSION, release builds).
+    if (OPEN3D_ROCM_VERSION)
+        string(REPLACE "." ";" rocm_version_list "${OPEN3D_ROCM_VERSION}")
+        list(GET rocm_version_list 0 rocm_major)
+        list(GET rocm_version_list 1 rocm_minor)
+        math(EXPR rocm_next_minor "${rocm_minor} + 1")
+        file(WRITE ${PYTHON_PACKAGE_DST_DIR}/requirements_rocm.txt
+             "rocm[libraries,device]>=${OPEN3D_ROCM_VERSION},<${rocm_major}.${rocm_next_minor}\n")
+        list(APPEND requirement_files ${PYTHON_PACKAGE_DST_DIR}/requirements_rocm.txt)
+    endif()
+elseif (BUILD_CUDA_MODULE AND WIN32)
     list(APPEND requirement_files ${PYTHON_PACKAGE_SRC_DIR}/requirements_win_cuda.txt)
 endif()
 

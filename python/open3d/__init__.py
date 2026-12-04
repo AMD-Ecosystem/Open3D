@@ -76,6 +76,20 @@ if sys.platform == "win32":
 
     del _maybe_add_dll_dir, _seen_dll_dirs, _path_candidates, _path_prefix
 
+if _build_config.get("USE_HIP"):
+    # A HIP build loads the HIP runtime and math libraries from the ROCm Python
+    # packages when they are installed; otherwise the system loader search
+    # path must provide them.
+    try:
+        import rocm_sdk
+    except ImportError:
+        pass
+    else:
+        rocm_sdk.initialize_process(
+            preload_shortnames=["amdhip64", "hipblas", "hipsolver", "hipsparse"],
+            check_version=(_build_config["ROCM_VERSION"] + ".*"
+                           if _build_config["ROCM_VERSION"] else None))
+
 from open3d.pybind import (
     core,
     camera,

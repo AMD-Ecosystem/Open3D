@@ -153,7 +153,10 @@ with open("README.rst") as readme:
 # dynamically linked on Windows, requiring the nvidia-*-cu12 runtime pip
 # packages, so it is named/distributed separately from the CPU wheel).
 if "@BUILD_CUDA_MODULE@" == "ON":
-    classifiers.append("Environment :: GPU :: NVIDIA CUDA")
+    if "@USE_HIP@" == "ON":
+        classifiers.append("Environment :: GPU")
+    else:
+        classifiers.append("Environment :: GPU :: NVIDIA CUDA")
     if sys.platform == "win32":
         name += "-cuda"
 elif (sys.platform.startswith("linux") and

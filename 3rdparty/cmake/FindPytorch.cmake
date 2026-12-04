@@ -84,11 +84,6 @@ if(NOT Pytorch_FOUND)
         # compiler under another name, makes CMake delete the cache and
         # configure again with default options. Keep the configured compiler
         # while torch is found and restore the HIP settings afterwards.
-        get_filename_component(_hip_clang_dir "${CMAKE_HIP_COMPILER}" DIRECTORY)
-        if(EXISTS "${_hip_clang_dir}/clang++${CMAKE_EXECUTABLE_SUFFIX}")
-            set(ENV{HIP_CLANG_PATH} "${_hip_clang_dir}")
-        endif()
-        unset(_hip_clang_dir)
         set(ENV{PYTORCH_ROCM_ARCH} "${CMAKE_HIP_ARCHITECTURES}")
         get_cmake_property(_hip_vars VARIABLES)
         list(FILTER _hip_vars INCLUDE REGEX "^CMAKE_(HIP_.*|.*_HIP)$")

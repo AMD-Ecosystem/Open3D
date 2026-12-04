@@ -87,6 +87,23 @@ if(USE_HIP)
     set(BUILD_WITH_CUDA_STATIC OFF CACHE BOOL "Build with static CUDA libraries" FORCE)
     set(BUILD_COMMON_CUDA_ARCHS OFF CACHE BOOL "Build for common CUDA GPUs" FORCE)
 endif()
+
+# Sets OPEN3D_ROCM_ROOT to the ROCm installation in use: ROCM_PATH, or the
+# root above the HIP compiler (<root>/llvm/bin or <root>/lib/llvm/bin).
+function(open3d_find_rocm_root)
+    set(hints ${ROCM_PATH} $ENV{ROCM_PATH})
+    if(CMAKE_HIP_COMPILER)
+        get_filename_component(dir "${CMAKE_HIP_COMPILER}" DIRECTORY)
+        list(APPEND hints "${dir}/../.." "${dir}/../../..")
+    endif()
+    find_path(OPEN3D_ROCM_ROOT NAMES .info/version HINTS ${hints}
+              NO_DEFAULT_PATH DOC "ROCm installation root")
+    if(NOT OPEN3D_ROCM_ROOT)
+        message(FATAL_ERROR "Cannot find the ROCm installation (no "
+            ".info/version under ROCM_PATH or above CMAKE_HIP_COMPILER). "
+            "Set ROCM_PATH.")
+    endif()
+endfunction()
 if(NOT LINUX_AARCH64 AND NOT APPLE_AARCH64)
     option(BUILD_ISPC_MODULE      "Build the ISPC module"                    ON )
 else()
@@ -372,6 +389,21 @@ string(CONCAT OPEN3D_VERSION
 )
 if(DEVELOPER_BUILD)
     set(OPEN3D_VERSION_FULL "${OPEN3D_VERSION}${OPEN3D_VERSION_DEVHASH}")
+elseif(USE_HIP)
+    # Release builds for AMD GPUs carry the ROCm release they are built
+    # against as a local version label, e.g. 0.20.0+rocm10.2.0. The last
+    # number counts releases of the same Open3D version for that ROCm release.
+    set(OPEN3D_ROCM_BUILD_REVISION 0 CACHE STRING
+        "Release counter in the +rocm<major>.<minor>.<revision> version label")
+    open3d_find_rocm_root()
+    file(STRINGS "${OPEN3D_ROCM_ROOT}/.info/version" rocm_version LIMIT_COUNT 1)
+    if(NOT rocm_version MATCHES "^([0-9]+)\\.([0-9]+)")
+        message(FATAL_ERROR "Cannot parse the ROCm version '${rocm_version}' "
+            "in ${OPEN3D_ROCM_ROOT}/.info/version.")
+    endif()
+    set(OPEN3D_ROCM_VERSION "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}")
+    set(OPEN3D_VERSION_FULL
+        "${OPEN3D_VERSION}+rocm${OPEN3D_ROCM_VERSION}.${OPEN3D_ROCM_BUILD_REVISION}")
 else()
     set(OPEN3D_VERSION_FULL "${OPEN3D_VERSION}")
 endif()

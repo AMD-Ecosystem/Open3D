@@ -57,20 +57,6 @@
 // does not compile. ~0ull is the all-lanes mask on both wave32 and wave64.
 #define OPEN3D_FULL_WARP_MASK (~0ull)
 
-// HIP declares __ffs(int) and __ffs(unsigned int) but no 64-bit overload, so
-// __ffs(__ballot_sync(...)) -- whose ballot result is unsigned long long on a
-// 64-lane wavefront (SlabHash work-queue loop) -- is AMBIGUOUS (the ull arg
-// converts to int and unsigned equally). Add the exact 64-bit overload as
-// __host__ __device__ so it resolves in both passes; __ffsll is device-only,
-// so fall back to __builtin_ffsll on the host pass.
-__host__ __device__ __forceinline__ int __ffs(unsigned long long x) {
-#if defined(__HIP_DEVICE_COMPILE__) && __HIP_DEVICE_COMPILE__
-    return __ffsll(x);
-#else
-    return __builtin_ffsll(static_cast<long long>(x));
-#endif
-}
-
 // CUDA's device-side __trap() has no HIP counterpart by that name.
 #define __trap() __builtin_trap()
 

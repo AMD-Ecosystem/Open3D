@@ -63,19 +63,8 @@ static constexpr uint32_t kBlockMaskBits = 10;
 static constexpr uint32_t kSlabMaskBits = 5;
 
 // Masks & flags
-// The SlabHash backend is the NON-default warp-cooperative hashmap (the default
-// is StdGPU). Its 32-lane lane-election logic (tid>>5, lane masks, __ffs of a
-// ballot) is NOT wave64-correct and a correct wave64 rewrite is deferred; here
-// the lane masks are only widened to 64 bits so the *_sync intrinsics, which on
-// HIP static_assert sizeof(mask)==8, compile. SlabHash-backend tests are
-// skipped on this port.
-#if defined(USE_HIP)
-static constexpr unsigned long long kSyncLanesMask = 0xFFFFFFFFFFFFFFFFull;
-static constexpr unsigned long long kNodePtrLanesMask = 0x7FFFFFFFull;
-#else
 static constexpr uint32_t kSyncLanesMask = 0xFFFFFFFF;
 static constexpr uint32_t kNodePtrLanesMask = 0x7FFFFFFF;
-#endif
 static constexpr uint32_t kNextSlabPtrLaneId = 31;
 
 static constexpr uint32_t kHeadSlabAddr = 0xFFFFFFFE;
@@ -85,6 +74,21 @@ static constexpr uint32_t kEmptyNodeAddr = 0xFFFFFFFF;
 static constexpr uint32_t kNullAddr = 0xFFFFFFFF;
 
 static constexpr uint32_t kNotFoundFlag = 0xFFFFFFFF;
+
+// Ballot and shuffle within a group of kWarpSize lanes. A 64-wide AMD
+// wavefront runs as two independent groups: the ballot is narrowed to the
+// caller's half and the shuffle stays inside it.
+#if defined(USE_HIP)
+#define OPEN3D_SLAB_BALLOT(mask, pred)                         \
+    (static_cast<uint32_t>(__ballot(pred) >>                   \
+                           (__lane_id() & ~(kWarpSize - 1))) & \
+     (mask))
+#define OPEN3D_SLAB_SHFL(mask, var, src_lane) __shfl(var, src_lane, kWarpSize)
+#else
+#define OPEN3D_SLAB_BALLOT(mask, pred) __ballot_sync(mask, pred)
+#define OPEN3D_SLAB_SHFL(mask, var, src_lane) \
+    __shfl_sync(mask, var, src_lane, kWarpSize)
+#endif
 
 #define MEMCPY_AS_INTS(dst, src, num_bytes)              \
     auto dst_in_int = reinterpret_cast<int*>(dst);       \

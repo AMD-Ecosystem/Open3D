@@ -457,6 +457,16 @@ specific GPU, or for several at once, e.g.
 ``-DCMAKE_HIP_ARCHITECTURES="gfx90a;gfx1100"``. ``rocminfo`` prints the
 architecture of the installed GPU.
 
+A release build (``-DDEVELOPER_BUILD=OFF``) without
+``-DCMAKE_HIP_ARCHITECTURES`` instead targets every GPU the ROCm installation
+supports (``dist_amdgpu_targets`` in its ``share/therock/dist_info.json``) and
+compresses the device code. It is versioned after the ROCm release it is built
+against, ``<version>+rocm<major>.<minor>.<revision>`` (for example
+``0.20.0+rocm10.2.0``; ``-DOPEN3D_ROCM_BUILD_REVISION`` sets the last number,
+default 0), and its Python wheel depends on that release's ROCm Python packages
+(``rocm[libraries,device]``), from which ``import open3d`` loads the HIP
+libraries.
+
 On Windows, build from a Visual Studio x64 Developer Command Prompt with the
 ROCm SDK's ``clang-cl`` for all three languages and the Ninja generator. This
 needs CMake 4.3 or newer: older versions cannot use ``clang-cl`` as the HIP

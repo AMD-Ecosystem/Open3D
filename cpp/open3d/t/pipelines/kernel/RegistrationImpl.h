@@ -386,7 +386,7 @@ OPEN3D_HOST_DEVICE inline bool GetJacobianSymmetric(
     return true;
 }
 
-template bool GetJacobianSymmetric(int64_t workload_idx,
+template OPEN3D_HOST_DEVICE bool GetJacobianSymmetric(int64_t workload_idx,
                                    const float *source_points_ptr,
                                    const float *target_points_ptr,
                                    const float *source_normals_ptr,
@@ -398,7 +398,7 @@ template bool GetJacobianSymmetric(int64_t workload_idx,
                                    float &centered_residual,
                                    float &objective_residual);
 
-template bool GetJacobianSymmetric(int64_t workload_idx,
+template OPEN3D_HOST_DEVICE bool GetJacobianSymmetric(int64_t workload_idx,
                                    const double *source_points_ptr,
                                    const double *target_points_ptr,
                                    const double *source_normals_ptr,

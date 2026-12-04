@@ -296,7 +296,7 @@ void __OPEN3D_GET_LAST_CUDA_ERROR(const char* message,
 
 }  // namespace core
 
-#if defined(__CUDA_ARCH__)
+#if defined(__CUDA_ARCH__) || defined(__HIP_DEVICE_COMPILE__)
 
 namespace detail {
 
@@ -314,7 +314,7 @@ OPEN3D_DEVICE __forceinline__ void Open3DCudaAssertReportAndTrap(
 
 }  // namespace detail
 
-#endif  // defined(__CUDA_ARCH__)
+#endif  // defined(__CUDA_ARCH__) || defined(__HIP_DEVICE_COMPILE__)
 
 }  // namespace open3d
 

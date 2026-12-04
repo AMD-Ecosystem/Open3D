@@ -556,6 +556,20 @@ if(BUILD_CUDA_MODULE AND USE_HIP)
     if(MSVC AND CMAKE_VERSION VERSION_LESS 4.3)
         message(FATAL_ERROR "HIP with clang-cl requires CMake 4.3 or newer.")
     endif()
+    if(NOT CMAKE_HIP_ARCHITECTURES AND BUILD_COMMON_CUDA_ARCHS)
+        # Release builds target every GPU the ROCm release supports, as listed
+        # by the ROCm distribution itself.
+        open3d_find_rocm_root()
+        set(dist_info "${OPEN3D_ROCM_ROOT}/share/therock/dist_info.json")
+        if(NOT EXISTS "${dist_info}")
+            message(FATAL_ERROR "${dist_info} not found; set "
+                "CMAKE_HIP_ARCHITECTURES to the AMD GPU targets to build.")
+        endif()
+        file(READ "${dist_info}" dist_info_json)
+        string(JSON hip_archs GET "${dist_info_json}" dist_amdgpu_targets)
+        set(CMAKE_HIP_ARCHITECTURES "${hip_archs}" CACHE STRING
+            "AMD GPU targets" FORCE)
+    endif()
     enable_language(HIP)
     if(MSVC AND NOT CMAKE_HIP_STANDARD_LIBRARIES)
         # CMake gives HIP-linked targets no default Windows system libraries

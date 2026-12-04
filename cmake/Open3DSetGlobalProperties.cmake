@@ -314,4 +314,9 @@ function(open3d_set_hip_properties target)
         target_compile_options(${target} PRIVATE
             "$<$<COMPILE_LANGUAGE:HIP>:SHELL:-include ${compat_header}>")
     endif()
+    # Release builds carry device code for many GPU targets; compress it.
+    if (NOT DEVELOPER_BUILD)
+        target_compile_options(${target} PRIVATE
+            "$<$<COMPILE_LANGUAGE:HIP>:--offload-compress>")
+    endif()
 endfunction()

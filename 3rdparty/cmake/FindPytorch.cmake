@@ -30,6 +30,14 @@ macro(translate_arch_string input output)
     set(${output} "${version}")
 endmacro()
 
+# Puts back CMAKE_HIP_COMPILER while _open3d_hip_compiler is set (see below).
+function(open3d_keep_hip_compiler var access value)
+    if(DEFINED _open3d_hip_compiler AND access STREQUAL "MODIFIED_ACCESS"
+       AND NOT "${value}" STREQUAL "${_open3d_hip_compiler}")
+        set(CMAKE_HIP_COMPILER "${_open3d_hip_compiler}" PARENT_SCOPE)
+    endif()
+endfunction()
+
 if(NOT Pytorch_FOUND)
     # Searching for pytorch requires the python executable
     if (NOT Python3_EXECUTABLE)
@@ -69,19 +77,49 @@ if(NOT Pytorch_FOUND)
     endif()
     
     if(USE_HIP)
-        # A ROCm torch enables HIP again from its own config, with the compiler
-        # in $HIP_CLANG_PATH and the targets in $PYTORCH_ROCM_ARCH (or the
-        # GPUs on the build host). Pass the ones this build already uses, so
-        # the compiler does not change and the targets are kept.
+        # A ROCm torch enables HIP again from its own config with
+        # $HIP_CLANG_PATH/clang++ (clang++.exe and GNU-style rules on Windows)
+        # and the targets in $PYTORCH_ROCM_ARCH or of the GPUs on the build
+        # host. Any compiler path other than the configured one, even the same
+        # compiler under another name, makes CMake delete the cache and
+        # configure again with default options. Keep the configured compiler
+        # while torch is found and restore the HIP settings afterwards.
         get_filename_component(_hip_clang_dir "${CMAKE_HIP_COMPILER}" DIRECTORY)
-        set(ENV{HIP_CLANG_PATH} "${_hip_clang_dir}")
-        set(ENV{PYTORCH_ROCM_ARCH} "${CMAKE_HIP_ARCHITECTURES}")
+        if(EXISTS "${_hip_clang_dir}/clang++${CMAKE_EXECUTABLE_SUFFIX}")
+            set(ENV{HIP_CLANG_PATH} "${_hip_clang_dir}")
+        endif()
         unset(_hip_clang_dir)
+        set(ENV{PYTORCH_ROCM_ARCH} "${CMAKE_HIP_ARCHITECTURES}")
+        get_cmake_property(_hip_vars VARIABLES)
+        list(FILTER _hip_vars INCLUDE REGEX "^CMAKE_(HIP_.*|.*_HIP)$")
+        list(REMOVE_DUPLICATES _hip_vars)
+        foreach(_var IN LISTS _hip_vars)
+            set(_saved_${_var} "${${_var}}")
+        endforeach()
+        set(_open3d_hip_compiler "${CMAKE_HIP_COMPILER}")
+        variable_watch(CMAKE_HIP_COMPILER open3d_keep_hip_compiler)
     endif()
 
     # Use the cmake config provided by torch
     find_package(Torch REQUIRED PATHS "${Pytorch_ROOT}"
                  NO_DEFAULT_PATH)
+
+    if(USE_HIP)
+        unset(_open3d_hip_compiler)
+        get_cmake_property(_vars VARIABLES)
+        list(FILTER _vars INCLUDE REGEX "^CMAKE_(HIP_.*|.*_HIP)$")
+        foreach(_var IN LISTS _vars)
+            if(NOT _var IN_LIST _hip_vars)
+                unset(${_var})
+            endif()
+        endforeach()
+        foreach(_var IN LISTS _hip_vars)
+            set(${_var} "${_saved_${_var}}")
+            unset(_saved_${_var})
+        endforeach()
+        unset(_vars)
+        unset(_hip_vars)
+    endif()
 
     if(BUILD_CUDA_MODULE AND NOT USE_HIP)
         # Note: older versions of PyTorch have hard-coded cuda library paths, see:

@@ -477,8 +477,9 @@ compiler.
 
 At run time, put the ROCm SDK's ``bin`` directory on ``PATH``.
 
-To build the PyTorch ops (``open3d.ml.torch``) for AMD GPUs, add
-``-DBUILD_PYTORCH_OPS=ON`` with a ROCm build of PyTorch installed in the Python
+To build the PyTorch ops (``open3d.ml.torch``) for AMD GPUs on Linux or
+Windows, add ``-DBUILD_PYTHON_MODULE=ON -DBUILD_PYTORCH_OPS=ON`` to the Linux or
+Windows command above, with a ROCm build of PyTorch installed in the Python
 environment that CMake finds.
 
 .. note::

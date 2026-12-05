@@ -53,12 +53,16 @@ namespace core {
 // the NumWarpQ<64 queues (kNumWarpQRegisters = NumWarpQ / kWarpSize == 0).
 constexpr int kWarpSize = 32;
 
-// This is a memory barrier for intra-warp writes to shared memory. The select
-// kernels are warp-convergent (no warp-granularity divergence), so a
-// full-wavefront barrier is safe and covers both 32-lane groups on wave64.
+// This is a memory barrier for intra-warp writes to shared memory. On HIP it
+// must stay wavefront-scoped: the select kernels call it under per-wavefront
+// control flow (checkThreadQ merges only when a lane of that wavefront needs
+// it), so a block barrier here would pair with other wavefronts' barriers and
+// race the block-wide merge. A 32-lane group never spans two wavefronts.
 __forceinline__ __device__ void warpFence() {
 #if defined(USE_HIP)
-    __syncthreads();
+    __builtin_amdgcn_fence(__ATOMIC_RELEASE, "wavefront");
+    __builtin_amdgcn_wave_barrier();
+    __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "wavefront");
 #elif CUDA_VERSION >= 9000
     __syncwarp();
 #else

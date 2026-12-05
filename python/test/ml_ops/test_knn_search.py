@@ -32,10 +32,11 @@ _gpu_l2_ml_modules = [
 ml_gpu_l2 = pytest.mark.parametrize('ml', _gpu_l2_ml_modules)
 
 
-def l2_distance_rtol(ml):
-    # The GPU op computes L2 distances with a BLAS GEMM. With hipBLAS on ROCm
-    # the float32 results may differ from the reference by up to 2 ulp.
-    if ml.device_is_gpu and getattr(ml.module.version, 'hip', None):
+def l2_distance_rtol(ml, dtype):
+    # The GPU kernel computes the squared distance with fused multiply-adds, so
+    # on ROCm the float32 results may differ from the reference by up to 2 ulp.
+    if (dtype == np.float32 and ml.device_is_gpu and
+            getattr(ml.module.version, 'hip', None)):
         return 2 * np.finfo(np.float32).eps
     return 1e-7
 
@@ -126,7 +127,7 @@ def test_knn_search(dtype, ml, num_points_queries, metric, ignore_query_point,
 
                 np.testing.assert_allclose(dist,
                                            gt_dist,
-                                           rtol=l2_distance_rtol(ml),
+                                           rtol=l2_distance_rtol(ml, dtype),
                                            atol=1e-8)
 
 
@@ -267,7 +268,7 @@ def test_knn_search_batches(ml, batch_size):
 
                 np.testing.assert_allclose(dist,
                                            gt_dist,
-                                           rtol=l2_distance_rtol(ml),
+                                           rtol=l2_distance_rtol(ml, dtype),
                                            atol=1e-8)
 
 
